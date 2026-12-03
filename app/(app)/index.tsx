@@ -137,6 +137,13 @@ export default function HomeScreen() {
               <Text style={styles.noteText}>Catatan: {task.note}</Text>
             ) : null}
 
+            {/* [M5-TAMBAHAN] JUMLAH LAMPIRAN DI KARTU */}
+            {task.attachments?.length ? (
+              <Text style={styles.noteText}>
+                Lampiran: {task.attachments.length}
+              </Text>
+            ) : null}
+
             <View
               style={[
                 styles.badge,

@@ -14,6 +14,8 @@ export default function AppLayout() {
         <Stack.Screen name="add" options={{ title: "Tambah Tugas" }} />
         {/* Dynamic route -> "/task/1", "/task/2", dst. (judul diatur di halamannya) */}
         <Stack.Screen name="task/[id]" options={{ title: "Detail Tugas" }} />
+        {/* [M5-POIN-A][CAMERA] ROUTE HALAMAN KAMERA -> "/camera" */}
+        <Stack.Screen name="camera" options={{ title: "Kamera" }} />
       </Stack>
     </TaskProvider>
   );
