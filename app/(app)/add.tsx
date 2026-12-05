@@ -3,7 +3,7 @@ import { useTasks } from "@/context/TaskContext";
 import { saveTaskToServer } from "@/services/taskService";
 import { getPriorityColor } from "@/utils/taskHelpers";
 import { useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
     Alert,
     Button,
@@ -30,8 +30,8 @@ export default function AddTaskScreen() {
   const [priority, setPriority] = useState<Priority>("Medium");
 
   // useRef: referensi ke TextInput agar fokus bisa dipindah tanpa memicu re-render
-  const courseRef = useRef<TextInput>(null);
-  const deadlineRef = useRef<TextInput>(null);
+  const courseRef = useRef<React.ComponentRef<typeof TextInput>>(null); // [M5-BUGFIX]
+  const deadlineRef = useRef<React.ComponentRef<typeof TextInput>>(null); // [M5-BUGFIX]
 
   // canGoBack: cek dulu apakah ada halaman sebelumnya. Jika tidak, replace ke Home.
   function goBackSafely() {

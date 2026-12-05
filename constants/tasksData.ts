@@ -1,3 +1,5 @@
+import { Attachment } from "@/types/attachment";
+
 // TYPE (Modul 1, 5.5.B): union type, hanya boleh salah satu dari tiga nilai ini
 export type Priority = "High" | "Medium" | "Low";
 
@@ -10,6 +12,7 @@ export interface TaskItem {
   priority: Priority;
   isCompleted: boolean;
   note?: string; // tanda "?" = properti opsional
+  attachments?: Attachment[]; // [M5-TAMBAHAN] LAMPIRAN PADA TUGAS
 }
 
 // Bentuk data tugas baru yang diisi dari form (id & isCompleted dibuat otomatis)

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -23,8 +23,8 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   // useRef: pindah fokus antar kolom tanpa menutup keyboard
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const emailRef = useRef<React.ComponentRef<typeof TextInput>>(null); // [M5-BUGFIX]
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null); // [M5-BUGFIX]
 
   async function handleAuth() {
     if (loading) return; // cegah submit ganda

@@ -38,6 +38,22 @@
         }
       ],
       "expo-secure-store",
+      "expo-document-picker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "TaskMate butuh kamera untuk memotret lampiran tugas.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "TaskMate butuh akses galeri untuk melampirkan foto tugas.",
+          "microphonePermission": false
+        }
+      ],
       "expo-font",
       "expo-image",
       "expo-status-bar",

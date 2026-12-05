@@ -1,5 +1,6 @@
 import { initialTasks, NewTask, TaskItem } from "@/constants";
 import { fetchRemoteTasks } from "@/services/taskService";
+import { NewAttachment } from "@/types/attachment";
 import React, { createContext, useContext, useState } from "react";
 
 // MODUL 2 (2.4 useContext): daftar tugas dibagikan lewat Context,
@@ -14,6 +15,9 @@ type TaskContextType = {
   isLoading: boolean; // true selama menunggu respons server
   error: string | null; // pesan error jika pengambilan data gagal
   importRemoteTasks: () => Promise<void>;
+  // [M5-TAMBAHAN] FUNGSI LAMPIRAN
+  addAttachment: (taskId: string, attachment: NewAttachment) => void;
+  removeAttachment: (taskId: string, attachmentId: string) => void;
 };
 
 // createContext: nilai default null = "belum ada Provider"
@@ -68,6 +72,32 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // >>> [M5-TAMBAHAN] SIMPAN & HAPUS LAMPIRAN - MULAI
+  function addAttachment(taskId: string, attachment: NewAttachment) {
+    const newAttachment = { ...attachment, id: Date.now().toString() };
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === taskId
+          ? { ...task, attachments: [...(task.attachments ?? []), newAttachment] }
+          : task,
+      ),
+    );
+  }
+
+  function removeAttachment(taskId: string, attachmentId: string) {
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === taskId
+          ? {
+              ...task,
+              attachments: task.attachments?.filter((item) => item.id !== attachmentId),
+            }
+          : task,
+      ),
+    );
+  }
+  // <<< [M5-TAMBAHAN] SIMPAN & HAPUS LAMPIRAN - SELESAI
+
   return (
     // Semua komponen di dalam Provider ini bisa membaca value
     <TaskContext.Provider
@@ -78,6 +108,8 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         error,
         importRemoteTasks,
+        addAttachment,
+        removeAttachment,
       }}
     >
       {children}
