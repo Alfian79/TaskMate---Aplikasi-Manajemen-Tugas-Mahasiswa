@@ -44,3 +44,9 @@ app-example
 
 # Kredensial Supabase
 .env
+
+# [M6] Berkas rahasia Firebase/Google: jangan pernah di-commit (repo ini publik)
+google-services.json
+GoogleService-Info.plist
+*-firebase-adminsdk-*.json
+*service-account*.json

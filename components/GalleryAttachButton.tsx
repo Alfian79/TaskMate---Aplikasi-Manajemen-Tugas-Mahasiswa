@@ -2,7 +2,8 @@
 import { NewAttachment } from "@/types/attachment";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Button, Linking } from "react-native";
+import Button from "@/components/ui/Button";
+import { Alert, Linking } from "react-native";
 
 type Props = {
   onPicked: (attachment: NewAttachment) => void;
@@ -52,10 +53,12 @@ export default function GalleryAttachButton({ onPicked }: Props) {
 
   return (
     <Button
-      title={isPicking ? "Membuka..." : "Pilih Foto dari Galeri"}
-      color="#7c3aed"
+      label="Galeri"
+      icon="images-outline"
+      variant="soft"
       onPress={pickImage}
-      disabled={isPicking}
+      loading={isPicking}
+      style={{ flex: 1 }}
     />
   );
 }

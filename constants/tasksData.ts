@@ -1,4 +1,5 @@
 import { Attachment } from "@/types/attachment";
+import { addDays, combineDateAndTime, formatDue, startOfDay } from "@/utils/dateHelpers";
 
 // TYPE (Modul 1, 5.5.B): union type, hanya boleh salah satu dari tiga nilai ini
 export type Priority = "High" | "Medium" | "Low";
@@ -8,11 +9,14 @@ export interface TaskItem {
   readonly id: string; // readonly: tidak bisa diubah setelah objek dibuat
   title: string;
   course: string;
-  deadline: string;
+  deadline: string; // teks deadline untuk ditampilkan (mis. "Besok, 13.00")
+  dueAt?: string; // [M6] waktu deadline asli (format ISO) untuk hitung mundur & pengingat
   priority: Priority;
   isCompleted: boolean;
   note?: string; // tanda "?" = properti opsional
   attachments?: Attachment[]; // [M5-TAMBAHAN] LAMPIRAN PADA TUGAS
+  reminderId?: string; // [M6] ID notifikasi terjadwal (dipakai untuk membatalkan pengingat)
+  reminderAt?: string; // [M6] kapan pengingat berbunyi (format ISO)
 }
 
 // Bentuk data tugas baru yang diisi dari form (id & isCompleted dibuat otomatis)
@@ -21,9 +25,17 @@ export type NewTask = {
   title: string;
   course: string;
   deadline: string;
+  dueAt?: string; // [M6]
   priority: Priority;
   note?: string;
 };
+
+// Membuat deadline relatif terhadap hari ini, mis. dueIn(1, 13, 0) = besok pukul 13.00
+function dueIn(days: number, hour: number, minute: number): { deadline: string; dueAt: string } {
+  const date = combineDateAndTime(addDays(startOfDay(new Date()), days), hour, minute);
+  const dueAt = date.toISOString();
+  return { dueAt, deadline: formatDue(dueAt) };
+}
 
 // ARRAY OF OBJECTS (Modul 1, 5.5.A)
 export const initialTasks: TaskItem[] = [
@@ -31,7 +43,7 @@ export const initialTasks: TaskItem[] = [
     id: "1",
     title: "Demo Praktikum Machine Learning",
     course: "Pemrograman Machine Learning",
-    deadline: "Besok, 13.00",
+    ...dueIn(1, 13, 0),
     priority: "High",
     isCompleted: false,
     note: "Siapkan laptop dan project",
@@ -40,7 +52,7 @@ export const initialTasks: TaskItem[] = [
     id: "2",
     title: "Demo Praktikum Mobile",
     course: "Pemrograman Mobile",
-    deadline: "2 Hari lagi",
+    ...dueIn(2, 9, 0),
     priority: "Medium",
     isCompleted: false,
   },
@@ -48,7 +60,7 @@ export const initialTasks: TaskItem[] = [
     id: "3",
     title: "Project TKI & TKC",
     course: "Temu Kembali Informasi & Citra",
-    deadline: "Minggu Depan",
+    ...dueIn(7, 16, 0),
     priority: "Low",
     isCompleted: true,
   },

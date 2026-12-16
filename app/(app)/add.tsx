@@ -1,24 +1,48 @@
+import Button from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
+import Field from "@/components/ui/Field";
+import PressableScale from "@/components/ui/PressableScale";
 import { Priority } from "@/constants";
+import { colors, radius, shadow } from "@/constants/theme";
 import { useTasks } from "@/context/TaskContext";
 import { saveTaskToServer } from "@/services/taskService";
-import { getPriorityColor } from "@/utils/taskHelpers";
+import { buildDayOptions, combineDateAndTime, formatDue } from "@/utils/dateHelpers";
+import { getPriorityColor, getPriorityLabel } from "@/utils/taskHelpers";
 import { useRouter } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
-    Alert,
-    Button,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const priorityOptions: Priority[] = ["High", "Medium", "Low"];
+const timeOptions = [
+  { label: "08.00", hour: 8, minute: 0 },
+  { label: "10.00", hour: 10, minute: 0 },
+  { label: "13.00", hour: 13, minute: 0 },
+  { label: "16.00", hour: 16, minute: 0 },
+  { label: "20.00", hour: 20, minute: 0 },
+  { label: "23.59", hour: 23, minute: 59 },
+];
+// pengingat: berapa menit sebelum deadline (null = tanpa pengingat)
+const reminderOptions: { label: string; minutes: number | null }[] = [
+  { label: "Tanpa", minutes: null },
+  { label: "Tepat waktu", minutes: 0 },
+  { label: "1 jam", minutes: 60 },
+  { label: "1 hari", minutes: 1440 },
+];
 
 export default function AddTaskScreen() {
   const router = useRouter();
-  const { tasks, addTask } = useTasks(); // useContext: daftar & fungsi untuk menambah tugas
+  const insets = useSafeAreaInsets();
+  const { tasks, addTask, setTaskReminder } = useTasks(); // useContext
 
   // MODUL 3: true selama proses "menyimpan ke server" berjalan (tombol dinonaktifkan)
   const [isSaving, setIsSaving] = useState(false);
@@ -26,12 +50,24 @@ export default function AddTaskScreen() {
   // useState: menampung input user pada form
   const [title, setTitle] = useState("");
   const [course, setCourse] = useState("");
-  const [deadline, setDeadline] = useState("");
+  const [dayIndex, setDayIndex] = useState(1); // bawaan: besok
+  const [timeIndex, setTimeIndex] = useState(2); // bawaan: 13.00
   const [priority, setPriority] = useState<Priority>("Medium");
+  const [reminderIndex, setReminderIndex] = useState(2); // bawaan: 1 jam sebelumnya
 
   // useRef: referensi ke TextInput agar fokus bisa dipindah tanpa memicu re-render
-  const courseRef = useRef<React.ComponentRef<typeof TextInput>>(null); // [M5-BUGFIX]
-  const deadlineRef = useRef<React.ComponentRef<typeof TextInput>>(null); // [M5-BUGFIX]
+  const courseRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const [openedAt] = useState(() => Date.now()); // waktu form dibuka (acuan "sudah lewat")
+  const dayOptions = useMemo(() => buildDayOptions(7), []);
+  const courseSuggestions = useMemo(
+    () => Array.from(new Set(tasks.map((t) => t.course))).filter((c) => c !== "Impor dari Server").slice(0, 5),
+    [tasks],
+  );
+
+  // Waktu deadline hasil gabungan pilihan tanggal + jam
+  const dueDate = combineDateAndTime(dayOptions[dayIndex].date, timeOptions[timeIndex].hour, timeOptions[timeIndex].minute);
+  const isPast = dueDate.getTime() <= openedAt;
 
   // canGoBack: cek dulu apakah ada halaman sebelumnya. Jika tidak, replace ke Home.
   function goBackSafely() {
@@ -43,15 +79,21 @@ export default function AddTaskScreen() {
   }
 
   function handleSave() {
-    if (!title.trim() || !course.trim() || !deadline.trim()) {
-      Alert.alert("Peringatan", "Semua kolom harus diisi!");
+    if (!title.trim() || !course.trim()) {
+      Alert.alert("Peringatan", "Judul dan mata kuliah harus diisi!");
+      return;
+    }
+    if (isPast) {
+      Alert.alert("Peringatan", "Waktu deadline sudah lewat. Pilih jam yang lebih akhir.");
       return;
     }
 
+    const dueAt = dueDate.toISOString();
     const newTask = {
       title: title.trim(),
       course: course.trim(),
-      deadline: deadline.trim(),
+      deadline: formatDue(dueAt),
+      dueAt,
       priority,
     };
 
@@ -62,10 +104,19 @@ export default function AddTaskScreen() {
       newTask,
       tasks.map((task) => task.title),
     )
-      .then((savedTask) => {
+      .then(async (savedTask) => {
         // dijalankan saat Promise di-resolve (berhasil)
-        addTask(savedTask);
-        // Kembali ke Home; teks "Daftar diperbarui" muncul di sana (lihat useEffect di index.tsx)
+        const created = addTask(savedTask);
+
+        // [M6-POIN-A][LOKAL] jadwalkan pengingat sesuai pilihan (jika ada)
+        const offset = reminderOptions[reminderIndex].minutes;
+        if (offset !== null) {
+          const remindAt = new Date(dueDate.getTime() - offset * 60 * 1000);
+          const ok = await setTaskReminder(created, remindAt);
+          if (!ok) {
+            Alert.alert("Pengingat tidak aktif", "Izin notifikasi belum diberikan, tugas tetap tersimpan.");
+          }
+        }
         goBackSafely();
       })
       .catch((error: Error) => {
@@ -77,103 +128,129 @@ export default function AddTaskScreen() {
       });
   }
 
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Tambah Tugas Baru</Text>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 24 }]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Field
+          label="Judul tugas"
+          placeholder="Contoh: Laporan praktikum"
+          value={title}
+          onChangeText={setTitle}
+          returnKeyType="next"
+          onSubmitEditing={() => courseRef.current?.focus()}
+        />
+        <Field
+          ref={courseRef}
+          label="Mata kuliah"
+          placeholder="Contoh: Pemrograman Mobile"
+          value={course}
+          onChangeText={setCourse}
+          style={{ marginBottom: 0 }}
+        />
+        {courseSuggestions.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+            {courseSuggestions.map((name) => (
+              <Chip key={name} label={name} selected={course === name} onPress={() => setCourse(name)} />
+            ))}
+          </ScrollView>
+        ) : null}
 
-      <TextInput
-        placeholder="Judul Tugas"
-        style={styles.input}
-        value={title}
-        onChangeText={setTitle}
-        returnKeyType="next"
-        onSubmitEditing={() => courseRef.current?.focus()}
-      />
-      <TextInput
-        ref={courseRef}
-        placeholder="Mata Kuliah"
-        style={styles.input}
-        value={course}
-        onChangeText={setCourse}
-        returnKeyType="next"
-        onSubmitEditing={() => deadlineRef.current?.focus()}
-      />
-      <TextInput
-        ref={deadlineRef}
-        placeholder="Deadline (contoh: Besok)"
-        style={styles.input}
-        value={deadline}
-        onChangeText={setDeadline}
-      />
+        <Text style={styles.label}>Tanggal deadline</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          {dayOptions.map((option, i) => {
+            const active = i === dayIndex;
+            return (
+              <PressableScale
+                key={i}
+                onPress={() => setDayIndex(i)}
+                style={[styles.dayChip, active && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              >
+                <Text style={[styles.dayTop, active && { color: "rgba(255,255,255,0.85)" }]}>{option.top}</Text>
+                <Text style={[styles.dayBottom, active && { color: colors.white }]}>{option.bottom}</Text>
+              </PressableScale>
+            );
+          })}
+        </ScrollView>
 
-      <Text style={styles.label}>Prioritas</Text>
-      <View style={styles.priorityRow}>
-        {priorityOptions.map((option) => (
-          <Pressable
-            key={option}
-            onPress={() => setPriority(option)}
-            style={[
-              styles.priorityButton,
-              {
-                backgroundColor:
-                  priority === option ? getPriorityColor(option) : "#e2e8f0",
-              },
-            ]}
-          >
-            <Text
-              style={{
-                color: priority === option ? "#fff" : "#334155",
-                fontWeight: "600",
-              }}
-            >
-              {option}
-            </Text>
-          </Pressable>
-        ))}
+        <Text style={styles.label}>Jam</Text>
+        <View style={styles.wrapRow}>
+          {timeOptions.map((option, i) => (
+            <Chip key={option.label} label={option.label} selected={i === timeIndex} onPress={() => setTimeIndex(i)} />
+          ))}
+        </View>
+        {isPast ? <Text style={styles.warn}>Jam ini sudah lewat untuk tanggal yang dipilih.</Text> : null}
+
+        <Text style={styles.label}>Prioritas</Text>
+        <View style={styles.segment}>
+          {priorityOptions.map((option) => {
+            const active = priority === option;
+            return (
+              <PressableScale
+                key={option}
+                onPress={() => setPriority(option)}
+                scaleTo={0.97}
+                style={[styles.segmentItem, active && { backgroundColor: getPriorityColor(option) }]}
+              >
+                <Text style={[styles.segmentText, active && { color: colors.white }]}>{getPriorityLabel(option)}</Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+
+        <Text style={styles.label}>Ingatkan saya</Text>
+        <View style={styles.wrapRow}>
+          {reminderOptions.map((option, i) => (
+            <Chip key={option.label} label={option.label} selected={i === reminderIndex} onPress={() => setReminderIndex(i)} />
+          ))}
+        </View>
+      </ScrollView>
+
+      {/* Bilah simpan menempel di bawah dan menghormati area aman */}
+      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+        <Button label="Simpan Tugas" icon="checkmark" onPress={handleSave} loading={isSaving} />
       </View>
-
-      <Button
-        title={isSaving ? "Menyimpan..." : "Simpan Tugas"}
-        onPress={handleSave}
-        disabled={isSaving}
-      />
-
-      <View style={{ marginTop: 15 }}>
-        {/* router.back: kembali ke halaman sebelumnya */}
-        <Button title="Kembali" color="#64748b" onPress={() => router.back()} />
-      </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-    justifyContent: "center",
-    backgroundColor: "#fff",
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
-    color: "#333",
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-    backgroundColor: "#f8fafc",
-  },
-  label: { fontSize: 14, color: "#475569", marginBottom: 8 },
-  priorityRow: { flexDirection: "row", gap: 8, marginBottom: 16 },
-  priorityButton: {
-    flex: 1,
+  root: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 20 },
+  label: { fontSize: 13, fontWeight: "700", color: colors.inkSoft, marginTop: 18, marginBottom: 10 },
+  chipRow: { gap: 8, paddingVertical: 10 },
+  wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  dayChip: {
+    width: 78,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: radius.md,
     alignItems: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  dayTop: { fontSize: 12, fontWeight: "600", color: colors.inkMute },
+  dayBottom: { fontSize: 14, fontWeight: "800", color: colors.ink, marginTop: 2 },
+  warn: { color: colors.danger, fontSize: 12, fontWeight: "600", marginTop: 8 },
+  segment: {
+    flexDirection: "row",
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: { flex: 1, height: 42, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  segmentText: { fontSize: 14, fontWeight: "700", color: colors.inkSoft },
+  bar: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    ...shadow(2),
   },
 });

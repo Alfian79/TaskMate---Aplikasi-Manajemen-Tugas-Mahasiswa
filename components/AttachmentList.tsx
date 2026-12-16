@@ -2,6 +2,7 @@
 import { Attachment } from "@/types/attachment";
 import { formatFileSize, getSourceLabel } from "@/utils/attachmentHelpers";
 import { Ionicons } from "@expo/vector-icons";
+import { colors, radius, shadow } from "@/constants/theme";
 import { Alert, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 type Props = {
@@ -26,7 +27,7 @@ export default function AttachmentList({ attachments, onRemove }: Props) {
       {attachments.map((item) => (
         <View key={item.id} style={styles.item}>
           {item.source === "document" ? (
-            <Ionicons name="document-text-outline" size={40} color="#2563eb" />
+            <Ionicons name="document-text-outline" size={40} color={colors.primary} />
           ) : (
             <Image source={{ uri: item.uri }} style={styles.thumbnail} />
           )}
@@ -44,7 +45,7 @@ export default function AttachmentList({ attachments, onRemove }: Props) {
           </View>
 
           <Pressable onPress={() => confirmRemove(item)} hitSlop={10}>
-            <Ionicons name="trash-outline" size={22} color="#ef4444" />
+            <Ionicons name="trash-outline" size={22} color={colors.danger} />
           </Pressable>
         </View>
       ))}
@@ -53,17 +54,18 @@ export default function AttachmentList({ attachments, onRemove }: Props) {
 }
 
 const styles = StyleSheet.create({
-  empty: { fontSize: 13, color: "#64748b", marginBottom: 6 },
+  empty: { fontSize: 13, color: colors.inkMute, marginBottom: 6 },
   item: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#ffffff",
-    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     padding: 10,
     marginBottom: 8,
+    ...shadow(1),
   },
-  thumbnail: { width: 40, height: 40, borderRadius: 6 },
-  info: { flex: 1, marginHorizontal: 10 },
-  name: { fontSize: 14, fontWeight: "600", color: "#0f172a" },
-  meta: { fontSize: 12, color: "#64748b" },
+  thumbnail: { width: 44, height: 44, borderRadius: 10 },
+  info: { flex: 1, marginHorizontal: 12, minWidth: 0 },
+  name: { fontSize: 14, fontWeight: "700", color: colors.ink },
+  meta: { fontSize: 12, color: colors.inkMute, marginTop: 2 },
 });

@@ -1,102 +1,82 @@
+import { colors, radius, shadow } from "@/constants/theme";
 import { StyleSheet } from "react-native";
 
 // EXTERNAL STYLING (Modul 1, 3.2)
-// Style statis ditulis di file terpisah ini, lalu di-import di app/index.tsx.
-// Style yang nilainya berubah-ubah (warna prioritas, status selesai) ditulis inline.
+// Style statis ditulis di file terpisah ini, lalu di-import di app/(app)/index.tsx.
+// Style yang nilainya berubah-ubah (warna, posisi mengikuti safe area) ditulis inline.
 export const styles = StyleSheet.create({
-  container: {
+  container: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 20 },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: colors.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 18, fontWeight: "800", color: colors.primary },
+  greeting: { fontSize: 13, color: colors.inkMute, fontWeight: "600" },
+  userName: { fontSize: 22, fontWeight: "800", color: colors.ink },
+  iconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    ...shadow(1),
+  },
+  tilesRow: { flexDirection: "row", gap: 10, marginTop: 18 },
+  tile: {
     flex: 1,
-    backgroundColor: "#f1f5f9",
-    paddingHorizontal: 20,
-    paddingTop: 50,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingVertical: 14,
+    alignItems: "center",
+    gap: 8,
+    ...shadow(1),
   },
-  header: {
-    marginBottom: 16,
-  },
-  headerRow: {
+  tileIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  tileText: { fontSize: 12, fontWeight: "700", color: colors.ink },
+  searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingHorizontal: 14,
+    height: 50,
+    marginTop: 18,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  logo: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    marginRight: 12,
-  },
-  headerTitle: {
-    fontSize: 26,
-    fontWeight: "bold",
-    color: "#0f172a",
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: "#64748b",
-    marginTop: 4,
-  },
-  searchInput: {
-    borderWidth: 2,
-    borderColor: "#2563eb",
-    backgroundColor: "#ffffff",
-    padding: 10,
-    borderRadius: 10,
-    marginBottom: 12,
-  },
-  card: {
-    backgroundColor: "#ffffff",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
-    borderLeftWidth: 5, // warna garisnya diatur inline sesuai prioritas
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  cardTop: {
+  searchInput: { flex: 1, fontSize: 15, color: colors.ink, paddingVertical: 0 },
+  chipsRow: { gap: 8, paddingVertical: 14 },
+  toast: {
+    alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.successSoft,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    marginBottom: 10,
   },
-  cardBody: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  taskTitle: {
-    fontSize: 17,
-    fontWeight: "bold",
-    color: "#1e293b",
-  },
-  courseText: {
-    fontSize: 14,
-    color: "#64748b",
-    marginTop: 4,
-  },
-  deadlineRow: {
+  toastText: { color: colors.success, fontWeight: "700", fontSize: 13 },
+  fab: {
+    position: "absolute",
+    right: 20,
+    height: 58,
+    paddingHorizontal: 22,
+    borderRadius: 29,
+    backgroundColor: colors.primary,
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
+    gap: 8,
+    ...shadow(3),
   },
-  deadlineText: {
-    fontSize: 12,
-    color: "#4f44ef",
-    marginLeft: 4,
-  },
-  noteText: {
-    fontSize: 12,
-    color: "#475569",
-    marginTop: 6,
-  },
-  badge: {
-    alignSelf: "flex-start",
-    marginTop: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#ffffff",
-  },
+  fabText: { color: colors.white, fontWeight: "800", fontSize: 15 },
 });

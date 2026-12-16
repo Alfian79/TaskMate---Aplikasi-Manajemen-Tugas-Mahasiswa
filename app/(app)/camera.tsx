@@ -1,13 +1,17 @@
 // [M5-POIN-A] LIBRARY DARI MODUL: expo-camera
 import Loading from "@/components/Loading";
+import Button from "@/components/ui/Button";
+import { colors } from "@/constants/theme";
 import { useTasks } from "@/context/TaskContext";
 import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Alert, Button, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Linking, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function CameraScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { taskId } = useLocalSearchParams<{ taskId: string }>();
   const { addAttachment } = useTasks();
 
@@ -79,12 +83,12 @@ export default function CameraScreen() {
           TaskMate butuh izin kamera untuk memotret lampiran tugas.
         </Text>
         {permission.canAskAgain ? (
-          <Button title="Beri Izin Kamera" onPress={requestPermission} />
+          <Button label="Beri Izin Kamera" icon="camera" onPress={requestPermission} />
         ) : (
-          <Button title="Buka Pengaturan" onPress={() => Linking.openSettings()} />
+          <Button label="Buka Pengaturan" icon="settings-outline" onPress={() => Linking.openSettings()} />
         )}
         <View style={styles.gap}>
-          <Button title="Kembali" color="#64748b" onPress={goBackSafely} />
+          <Button label="Kembali" variant="outline" onPress={goBackSafely} />
         </View>
       </View>
     );
@@ -95,10 +99,10 @@ export default function CameraScreen() {
     return (
       <View style={styles.container}>
         <Image source={{ uri: photoUri }} style={styles.preview} resizeMode="contain" />
-        <View style={styles.controls}>
-          <Button title="Gunakan Foto" onPress={savePhoto} />
+        <View style={[styles.controls, { paddingBottom: insets.bottom + 16 }]}>
+          <Button label="Gunakan Foto" icon="checkmark" onPress={savePhoto} />
           <View style={styles.gap}>
-            <Button title="Ulangi" color="#64748b" onPress={retakePhoto} />
+            <Button label="Ulangi" variant="outline" onPress={retakePhoto} />
           </View>
         </View>
       </View>
@@ -114,14 +118,10 @@ export default function CameraScreen() {
         facing={facing}
         onCameraReady={() => setIsReady(true)}
       />
-      <View style={styles.controls}>
-        <Button
-          title={isTaking ? "Memotret..." : "Ambil Foto"}
-          onPress={takePhoto}
-          disabled={!isReady || isTaking}
-        />
+      <View style={[styles.controls, { paddingBottom: insets.bottom + 16 }]}>
+        <Button label="Ambil Foto" icon="camera" onPress={takePhoto} loading={isTaking} disabled={!isReady} />
         <View style={styles.gap}>
-          <Button title="Ganti Kamera" color="#0f766e" onPress={toggleFacing} />
+          <Button label="Ganti Kamera" icon="camera-reverse-outline" variant="outline" onPress={toggleFacing} />
         </View>
       </View>
     </View>
@@ -131,8 +131,8 @@ export default function CameraScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#000000" },
   preview: { flex: 1 },
-  controls: { padding: 20, paddingBottom: 40 },
-  center: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: "#f1f5f9" },
-  message: { textAlign: "center", color: "#334155", marginBottom: 16 },
+  controls: { padding: 20, backgroundColor: colors.surface },
+  center: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: colors.bg },
+  message: { textAlign: "center", color: colors.inkSoft, marginBottom: 16, fontSize: 15 },
   gap: { marginTop: 12 },
 });

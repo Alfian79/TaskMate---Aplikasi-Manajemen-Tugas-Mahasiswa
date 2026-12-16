@@ -1,6 +1,6 @@
 # 📱 TaskMate - Aplikasi Manajemen Tugas Mahasiswa
 
-> **Tugas Praktikum Pemrograman Mobile - Modul 1 sampai 5**  
+> **Tugas Praktikum Pemrograman Mobile - Modul 1 sampai 6**  
 > **Laboratorium Informatika - Universitas Muhammadiyah Malang**
 
 ---
@@ -42,6 +42,32 @@ npx expo start --go -c
 ```
 
 File `.env` berisi `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_ANON_KEY` wajib dibuat sendiri di folder utama.
+
+---
+
+## 🔔 Modul 6 - Push Notification
+
+| Poin | Kriteria | File |
+|:--:|:---|:---|
+| A | Notifikasi lokal & terjadwal (segera, tertunda, tanggal, harian, batal per ID) | `lib/notificationService.ts`, `app/(app)/local.tsx`, `context/TaskContext.tsx` |
+| B | Izin, saluran Android, dan pendaftaran token push | `lib/notificationService.ts`, `app/(app)/push.tsx` |
+| C | Uji push jarak jauh lewat Expo Push API | `lib/notificationService.ts` (`sendPushNotification`), `app/(app)/push.tsx` |
+| D | Penerima & routing dalam aplikasi (foreground, background, cold start) | `app/_layout.tsx`, `lib/notificationRouting.ts` |
+
+Penanda di kode: `[M6-POIN-A]` sampai `[M6-POIN-D]`, `[M6-TAMBAHAN]`. Cari `[M6` dengan `Ctrl+Shift+F`.
+
+Catatan penting:
+- Push jarak jauh **tidak jalan di Expo Go (Android)**; wajib memakai *development build* (`eas build --profile development --platform android`). Notifikasi lokal tetap jalan di Expo Go.
+- `google-services.json` dan kunci service account Firebase **tidak ada di repo** (rahasia). Taruh `google-services.json` di folder utama; kunci service account hanya diunggah ke EAS lewat `eas credentials`.
+- Tugas kini disimpan di `AsyncStorage` agar ketukan notifikasi saat aplikasi mati tetap menemukan tugasnya.
+- Buat `.env` dari `.env.example`.
+
+```bash
+npm install
+eas init
+eas build --profile development --platform android
+npx expo start --dev-client
+```
 
 ---
 

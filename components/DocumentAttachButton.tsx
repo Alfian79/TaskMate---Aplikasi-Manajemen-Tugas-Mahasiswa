@@ -2,7 +2,8 @@
 import { NewAttachment } from "@/types/attachment";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Alert, Button } from "react-native";
+import Button from "@/components/ui/Button";
+import { Alert } from "react-native";
 
 type Props = {
   onPicked: (attachment: NewAttachment) => void;
@@ -40,9 +41,12 @@ export default function DocumentAttachButton({ onPicked }: Props) {
 
   return (
     <Button
-      title={isPicking ? "Membuka..." : "Lampirkan Dokumen"}
+      label="Dokumen"
+      icon="document-text-outline"
+      variant="soft"
       onPress={pickDocument}
-      disabled={isPicking}
+      loading={isPicking}
+      style={{ flex: 1 }}
     />
   );
 }
