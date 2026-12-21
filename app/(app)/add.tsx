@@ -5,13 +5,13 @@ import { getPriorityColor } from "@/utils/taskHelpers";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import {
-    Alert,
-    Button,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  Button,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 
 const priorityOptions: Priority[] = ["High", "Medium", "Low"];
@@ -26,7 +26,8 @@ export default function AddTaskScreen() {
   // useState: menampung input user pada form
   const [title, setTitle] = useState("");
   const [course, setCourse] = useState("");
-  const [deadline, setDeadline] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
   const [priority, setPriority] = useState<Priority>("Medium");
 
   // useRef: referensi ke TextInput agar fokus bisa dipindah tanpa memicu re-render
@@ -43,15 +44,29 @@ export default function AddTaskScreen() {
   }
 
   function handleSave() {
-    if (!title.trim() || !course.trim() || !deadline.trim()) {
+    if (!title.trim() || !course.trim() || !date.trim() || !time.trim()) {
       Alert.alert("Peringatan", "Semua kolom harus diisi!");
+      return;
+    }
+
+    const deadline = `${date.trim()} ${time.trim()}`;
+    const due = new Date(`${date.trim()}T${time.trim()}:00`);
+    if (
+      !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(deadline) ||
+      !(due.getTime() > Date.now())
+    ) {
+      Alert.alert(
+        "Peringatan",
+        "Isi tanggal YYYY-MM-DD dan jam HH:mm di masa depan.",
+      );
       return;
     }
 
     const newTask = {
       title: title.trim(),
       course: course.trim(),
-      deadline: deadline.trim(),
+      deadline,
+      dueAt: due.toISOString(),
       priority,
     };
 
@@ -100,10 +115,16 @@ export default function AddTaskScreen() {
       />
       <TextInput
         ref={deadlineRef}
-        placeholder="Deadline (contoh: Besok)"
+        placeholder="Tanggal (2026-12-31)"
         style={styles.input}
-        value={deadline}
-        onChangeText={setDeadline}
+        value={date}
+        onChangeText={setDate}
+      />
+      <TextInput
+        placeholder="Jam (14:30)"
+        style={styles.input}
+        value={time}
+        onChangeText={setTime}
       />
 
       <Text style={styles.label}>Prioritas</Text>
@@ -140,7 +161,12 @@ export default function AddTaskScreen() {
 
       <View style={{ marginTop: 15 }}>
         {/* router.back: kembali ke halaman sebelumnya */}
-        <Button title="Kembali" color="#64748b" onPress={() => router.back()} />
+        <Button
+          title="Kembali"
+          color="#64748b"
+          onPress={goBackSafely}
+          disabled={isSaving}
+        />
       </View>
     </View>
   );
