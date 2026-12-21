@@ -1,7 +1,11 @@
+import Loading from "@/components/Loading";
 import { initialTasks, NewTask, TaskItem } from "@/constants";
+import { useAuth } from "@/context/AuthContext";
+import { cancelReminder, scheduleTaskReminder } from "@/lib/notifications";
 import { fetchRemoteTasks } from "@/services/taskService";
 import { NewAttachment } from "@/types/attachment";
-import React, { createContext, useContext, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, useContext, useEffect, useState } from "react";
 
 // MODUL 2 (2.4 useContext): daftar tugas dibagikan lewat Context,
 // sehingga halaman Home, Tambah Tugas, dan Detail memakai data yang sama
@@ -26,6 +30,42 @@ const TaskContext = createContext<TaskContextType | null>(null);
 export function TaskProvider({ children }: { children: React.ReactNode }) {
   // useState (Modul 2, 2.1): state utama daftar tugas
   const [tasks, setTasks] = useState<TaskItem[]>(initialTasks);
+
+  const { user } = useAuth();
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const key = `tasks:${user?.id}`;
+
+  // Muat tugas milik akun ini, lalu jadwalkan ulang pengingatnya
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      try {
+        const saved = await AsyncStorage.getItem(`tasks:${user.id}`);
+        const list: TaskItem[] = saved ? JSON.parse(saved) : initialTasks;
+        const restored = await Promise.all(
+          list.map(async (t) => {
+            try {
+              await cancelReminder(t.notificationId);
+              return { ...t, notificationId: await scheduleTaskReminder(t) };
+            } catch {
+              return t;
+            }
+          }),
+        );
+        setTasks(restored);
+      } catch {
+        setError("Gagal memuat tugas tersimpan.");
+      }
+      setLoadedFor(user.id);
+    })();
+  }, [user?.id]);
+
+  // Simpan setiap kali berubah (hanya setelah selesai dimuat)
+  useEffect(() => {
+    if (user && loadedFor === user.id) {
+      AsyncStorage.setItem(key, JSON.stringify(tasks));
+    }
+  }, [tasks, loadedFor]);
 
   // MODUL 3: state untuk memantau proses pengambilan data dari server
   const [isLoading, setIsLoading] = useState(false);
@@ -54,7 +94,7 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  function addTask(task: NewTask) {
+  async function addTask(task: NewTask) {
     const newTask: TaskItem = {
       ...task,
       id: Date.now().toString(),
@@ -62,9 +102,24 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     };
     // tugas baru ditaruh paling atas
     setTasks((prev) => [newTask, ...prev]);
+    await setReminder(newTask);
+  }
+
+  async function setReminder(task: TaskItem) {
+    try {
+      const notificationId = await scheduleTaskReminder(task);
+      setTasks((prev) =>
+        prev.map((t) => (t.id === task.id ? { ...t, notificationId } : t)),
+      );
+    } catch {
+      setError("Pengingat gagal dijadwalkan.");
+    }
   }
 
   function toggleTask(id: string) {
+    const target = tasks.find((t) => t.id === id);
+    if (target?.isCompleted) setReminder({ ...target, isCompleted: false });
+    else cancelReminder(target?.notificationId); // selesai -> batalkan
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id ? { ...task, isCompleted: !task.isCompleted } : task,
@@ -78,7 +133,10 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     setTasks((prev) =>
       prev.map((task) =>
         task.id === taskId
-          ? { ...task, attachments: [...(task.attachments ?? []), newAttachment] }
+          ? {
+              ...task,
+              attachments: [...(task.attachments ?? []), newAttachment],
+            }
           : task,
       ),
     );
@@ -90,13 +148,17 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         task.id === taskId
           ? {
               ...task,
-              attachments: task.attachments?.filter((item) => item.id !== attachmentId),
+              attachments: task.attachments?.filter(
+                (item) => item.id !== attachmentId,
+              ),
             }
           : task,
       ),
     );
   }
   // <<< [M5-TAMBAHAN] SIMPAN & HAPUS LAMPIRAN - SELESAI
+
+  if (!user || loadedFor !== user.id) return <Loading />;
 
   return (
     // Semua komponen di dalam Provider ini bisa membaca value

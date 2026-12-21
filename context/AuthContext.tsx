@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { Session, User } from "@supabase/supabase-js";
+import * as Notifications from "expo-notifications";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 // MODUL 4 (4.1 AuthContext): "markas komando" status login untuk seluruh aplikasi.
@@ -49,6 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Keluar: membatalkan sesi di cloud & menghapus token dari SecureStore.
   // onAuthStateChange otomatis mengubah session menjadi null -> route guard mengunci aplikasi.
   async function signOut() {
+    // pengingat akun ini jangan muncul setelah keluar
+    await Notifications.cancelAllScheduledNotificationsAsync();
     await supabase.auth.signOut();
   }
 

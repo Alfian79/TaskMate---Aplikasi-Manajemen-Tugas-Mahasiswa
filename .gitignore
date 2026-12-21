@@ -44,3 +44,7 @@ app-example
 
 # Kredensial Supabase
 .env
+
+node_modules/
+
+taskmate-ff018-firebase-adminsdk-fbsvc-aa395d995c

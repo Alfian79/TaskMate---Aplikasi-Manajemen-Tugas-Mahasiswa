@@ -9,14 +9,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-    Alert,
-    Button,
-    Image,
-    Pressable,
-    ScrollView,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  Button,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 
 export default function HomeScreen() {
@@ -201,6 +201,14 @@ export default function HomeScreen() {
 
         {/* router.push: pindah ke halaman form tambah tugas */}
         <Button title="Tambah Tugas" onPress={() => router.push("/add")} />
+
+        <View style={{ marginTop: 10 }}>
+          <Button
+            title="Notifikasi"
+            color="#7c3aed"
+            onPress={() => router.push("/push")}
+          />
+        </View>
 
         {/* MODUL 3: tombol mengambil tugas dari API eksternal (dinonaktifkan saat loading) */}
         <View style={{ marginTop: 10 }}>

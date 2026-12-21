@@ -12,6 +12,8 @@ export interface TaskItem {
   priority: Priority;
   isCompleted: boolean;
   note?: string; // tanda "?" = properti opsional
+  dueAt?: string; // ISO, untuk jadwal pengingat
+  notificationId?: string;
   attachments?: Attachment[]; // [M5-TAMBAHAN] LAMPIRAN PADA TUGAS
 }
 
@@ -23,6 +25,7 @@ export type NewTask = {
   deadline: string;
   priority: Priority;
   note?: string;
+  dueAt?: string;
 };
 
 // ARRAY OF OBJECTS (Modul 1, 5.5.A)
