@@ -2,8 +2,10 @@ import { initialTasks, NewTask, TaskItem } from "@/constants";
 import { useAuth } from "@/context/AuthContext";
 import {
   cancelNotification,
+  dismissWorkingNotification,
   ensureNotificationPermission,
   scheduleTaskReminder,
+  showWorkingNotification,
 } from "@/lib/notificationService";
 import { fetchRemoteTasks } from "@/services/taskService";
 import { NewAttachment } from "@/types/attachment";
@@ -29,6 +31,8 @@ type TaskContextType = {
   // [M6] PENGINGAT TUGAS
   isHydrated: boolean; // true setelah data tersimpan selesai dibaca
   setTaskReminder: (task: TaskItem, remindAt: Date | null) => Promise<boolean>;
+  startWorking: (task: TaskItem) => Promise<boolean>; // [M6] pasang notifikasi status aktif
+  stopWorking: (task: TaskItem) => Promise<void>; // [M6] hapus notifikasi status aktif
 };
 
 // createContext: nilai default null = "belum ada Provider"
@@ -120,13 +124,19 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     if (target && !target.isCompleted && target.reminderId) {
       cancelNotification(target.reminderId).catch(() => {});
     }
+    // [M6] kondisi "sedang dikerjakan" berakhir saat tugas selesai -> notifikasi menempel ikut hilang
+    if (target && !target.isCompleted && target.workingId) {
+      dismissWorkingNotification(target.workingId).catch(() => {});
+    }
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id
           ? {
               ...task,
               isCompleted: !task.isCompleted,
-              ...(!task.isCompleted ? { reminderId: undefined, reminderAt: undefined } : {}),
+              ...(!task.isCompleted
+                ? { reminderId: undefined, reminderAt: undefined, workingId: undefined }
+                : {}),
             }
           : task,
       ),
@@ -163,6 +173,24 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     return true;
   }
   // <<< [M6-POIN-A][LOKAL] PENGINGAT PER TUGAS - SELESAI
+
+  // >>> [M6-POIN-A][LOKAL] NOTIFIKASI STATUS AKTIF - MULAI
+  // Mulai: tampilkan notifikasi menempel, simpan ID-nya di tugas.
+  async function startWorking(task: TaskItem): Promise<boolean> {
+    const allowed = await ensureNotificationPermission();
+    if (!allowed) return false;
+    if (task.workingId) await dismissWorkingNotification(task.workingId); // hindari dobel
+    const workingId = await showWorkingNotification(task);
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, workingId } : t)));
+    return true;
+  }
+
+  // Berhenti: tutup notifikasi memakai ID yang tersimpan, lalu kosongkan ID-nya.
+  async function stopWorking(task: TaskItem) {
+    if (task.workingId) await dismissWorkingNotification(task.workingId);
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? { ...t, workingId: undefined } : t)));
+  }
+  // <<< [M6-POIN-A][LOKAL] NOTIFIKASI STATUS AKTIF - SELESAI
 
   // >>> [M5-TAMBAHAN] SIMPAN & HAPUS LAMPIRAN - MULAI
   function addAttachment(taskId: string, attachment: NewAttachment) {
@@ -204,6 +232,8 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
         removeAttachment,
         isHydrated,
         setTaskReminder,
+        startWorking,
+        stopWorking,
       }}
     >
       {children}

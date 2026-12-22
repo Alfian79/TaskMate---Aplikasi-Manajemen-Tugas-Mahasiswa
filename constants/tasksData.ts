@@ -17,6 +17,7 @@ export interface TaskItem {
   attachments?: Attachment[]; // [M5-TAMBAHAN] LAMPIRAN PADA TUGAS
   reminderId?: string; // [M6] ID notifikasi terjadwal (dipakai untuk membatalkan pengingat)
   reminderAt?: string; // [M6] kapan pengingat berbunyi (format ISO)
+  workingId?: string; // [M6] ID notifikasi "sedang dikerjakan" yang sedang menempel
 }
 
 // Bentuk data tugas baru yang diisi dari form (id & isCompleted dibuat otomatis)
