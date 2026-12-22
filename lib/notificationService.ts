@@ -1,6 +1,5 @@
 // MODUL 6: semua urusan notifikasi dikumpulkan di satu berkas (seperti saran modul 3.x):
 // handler foreground, izin, saluran Android, jadwal lokal, token push, dan kirim push.
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants, { ExecutionEnvironment } from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -235,47 +234,3 @@ export async function sendPushNotification(
   }
 }
 // <<< [M6-POIN-C][PUSH-JARAK-JAUH] KIRIM LEWAT EXPO PUSH API - SELESAI
-
-// >>> [M6-POIN-A][LOKAL] ALARM HARIAN TERSIMPAN - MULAI
-// Jam & status alarm harian disimpan di AsyncStorage milik aplikasi,
-// sehingga setelah aplikasi dibuka ulang pilihan jam dan status aktifnya tetap ingat.
-const ALARM_STORAGE_KEY = "taskmate:dailyAlarm";
-
-export type DailyAlarmSetting = { enabled: boolean; hour: number; minute: number };
-
-export async function loadDailyAlarmSetting(): Promise<DailyAlarmSetting | null> {
-  try {
-    const raw = await AsyncStorage.getItem(ALARM_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as DailyAlarmSetting) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveDailyAlarmSetting(setting: DailyAlarmSetting) {
-  return AsyncStorage.setItem(ALARM_STORAGE_KEY, JSON.stringify(setting)).catch(() => {});
-}
-// <<< [M6-POIN-A][LOKAL] ALARM HARIAN TERSIMPAN - SELESAI
-
-// >>> [M6-POIN-A][LOKAL] NOTIFIKASI STATUS AKTIF - MULAI
-// Notifikasi "menempel": tidak hilang saat disapu atau diketuk (sticky + autoDismiss false).
-// Ia baru hilang ketika kondisinya berakhir (tugas dihentikan / ditandai selesai)
-// lewat dismissWorkingNotification.
-export function showWorkingNotification(task: { id: string; title: string; course: string }) {
-  return Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Sedang dikerjakan",
-      body: `${task.title} - ${task.course}`,
-      sticky: true, // Android: tidak bisa disapu
-      autoDismiss: false, // tetap tampil walau diketuk
-      data: { taskId: task.id, screen: `/task/${task.id}` } satisfies NotificationData,
-    },
-    trigger: channelTrigger(), // tampil segera
-  });
-}
-
-export async function dismissWorkingNotification(notificationId: string) {
-  await Notifications.dismissNotificationAsync(notificationId).catch(() => {}); // tutup yang tampil
-  await Notifications.cancelScheduledNotificationAsync(notificationId).catch(() => {}); // jaga-jaga
-}
-// <<< [M6-POIN-A][LOKAL] NOTIFIKASI STATUS AKTIF - SELESAI

@@ -28,7 +28,7 @@ export default function TaskDetailScreen() {
 
   // useLocalSearchParams: mengambil [id] dari URL, misal /task/2 -> id = "2"
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { tasks, toggleTask, addAttachment, removeAttachment, isHydrated, setTaskReminder, startWorking, stopWorking } = useTasks();
+  const { tasks, toggleTask, addAttachment, removeAttachment, isHydrated, setTaskReminder } = useTasks();
   const [isBusy, setIsBusy] = useState(false);
 
   // useMemo: cari tugas hanya saat tasks atau id berubah
@@ -75,22 +75,6 @@ export default function TaskDetailScreen() {
     }
   }
 
-  // [M6-POIN-A][LOKAL] mulai / hentikan notifikasi status aktif
-  async function toggleWorking() {
-    if (!task) return;
-    setIsBusy(true);
-    try {
-      if (task.workingId) {
-        await stopWorking(task);
-      } else {
-        const ok = await startWorking(task);
-        if (!ok) Alert.alert("Izin ditolak", "Aktifkan izin notifikasi di pengaturan HP.");
-      }
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
   return (
     <View style={styles.root}>
       {/* Stack.Screen di dalam halaman: judul header mengikuti judul tugas */}
@@ -115,21 +99,6 @@ export default function TaskDetailScreen() {
           />
           {task.note ? <InfoRow icon="document-text" label="Catatan" value={task.note} /> : null}
         </View>
-
-        {/* [M6-POIN-A][LOKAL] KARTU STATUS AKTIF */}
-        {!task.isCompleted ? (
-          <View style={styles.workingCard}>
-            <Ionicons name={task.workingId ? "flash" : "flash-outline"} size={20} color={colors.accent} />
-            <Text style={styles.workingText}>{task.workingId ? "Sedang dikerjakan" : "Belum dimulai"}</Text>
-            <Chip
-              label={task.workingId ? "Hentikan" : "Mulai kerjakan"}
-              selected={Boolean(task.workingId)}
-              tint={colors.accent}
-              onPress={toggleWorking}
-              disabled={isBusy}
-            />
-          </View>
-        ) : null}
 
         {/* [M6-POIN-A][LOKAL] KARTU PENGINGAT */}
         {!task.isCompleted && task.dueAt ? (
@@ -218,8 +187,6 @@ const styles = StyleSheet.create({
   infoValueWrap: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   infoValue: { flex: 1, fontSize: 14, color: colors.ink, fontWeight: "700" },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  workingCard: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#FFE9E2", borderRadius: radius.lg, padding: 14, marginTop: 14 },
-  workingText: { flex: 1, fontSize: 14, fontWeight: "800", color: colors.ink },
   reminderCard: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: 14, marginTop: 14 },
   reminderHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   reminderTitle: { fontSize: 14, fontWeight: "800", color: colors.primaryDark },

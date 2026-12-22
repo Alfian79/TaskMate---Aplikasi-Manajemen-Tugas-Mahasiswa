@@ -10,8 +10,6 @@ import {
   describeTrigger,
   ensureNotificationPermission,
   listScheduledNotifications,
-  loadDailyAlarmSetting,
-  saveDailyAlarmSetting,
   scheduleDailyAlarm,
   scheduleInSeconds,
   scheduleInstant,
@@ -44,23 +42,9 @@ export default function LocalNotificationScreen() {
   }, []);
 
   useEffect(() => {
-    // [M6-POIN-A][LOKAL] pulihkan jam & status alarm yang tersimpan
-    async function restore() {
-      const list = await listScheduledNotifications();
-      const saved = await loadDailyAlarmSetting();
-      if (saved) {
-        const index = alarmTimes.findIndex((t) => t.hour === saved.hour && t.minute === saved.minute);
-        if (index >= 0) setAlarmIndex(index);
-        // status aktif tersimpan tetapi jadwal di sistem hilang -> jadwalkan lagi
-        if (saved.enabled && !list.some((item) => item.identifier === DAILY_ALARM_ID)) {
-          await scheduleDailyAlarm(saved.hour, saved.minute);
-          setScheduled(await listScheduledNotifications());
-          return;
-        }
-      }
-      setScheduled(list);
-    }
-    restore().catch(() => {});
+    listScheduledNotifications()
+      .then(setScheduled)
+      .catch(() => {});
   }, []);
 
   // Semua aksi lewat satu fungsi: pastikan izin dulu, jalankan, lalu segarkan daftar
@@ -73,15 +57,6 @@ export default function LocalNotificationScreen() {
     await action();
     if (successHaptic) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     await refresh();
-  }
-
-  // Alarm dibatalkan lewat jalur mana pun (tempat sampah / batalkan semua) -> status tersimpan ikut mati
-  async function markAlarmOff() {
-    await saveDailyAlarmSetting({
-      enabled: false,
-      hour: alarmTimes[alarmIndex].hour,
-      minute: alarmTimes[alarmIndex].minute,
-    });
   }
 
   const alarmScheduled = scheduled.some((item) => item.identifier === DAILY_ALARM_ID);
@@ -149,11 +124,6 @@ export default function LocalNotificationScreen() {
               run(async () => {
                 await cancelNotification(DAILY_ALARM_ID).catch(() => {}); // ID tetap -> ganti jadwal lama
                 await scheduleDailyAlarm(alarmTimes[alarmIndex].hour, alarmTimes[alarmIndex].minute);
-                await saveDailyAlarmSetting({
-                  enabled: true,
-                  hour: alarmTimes[alarmIndex].hour,
-                  minute: alarmTimes[alarmIndex].minute,
-                });
               })
             }
           />
@@ -164,11 +134,6 @@ export default function LocalNotificationScreen() {
               style={{ flex: 1 }}
               onPress={async () => {
                 await cancelNotification(DAILY_ALARM_ID);
-                await saveDailyAlarmSetting({
-                  enabled: false,
-                  hour: alarmTimes[alarmIndex].hour,
-                  minute: alarmTimes[alarmIndex].minute,
-                });
                 await refresh();
               }}
             />
@@ -185,7 +150,6 @@ export default function LocalNotificationScreen() {
               label="Batalkan semua"
               onPress={async () => {
                 await cancelAllNotifications();
-                await markAlarmOff();
                 await refresh();
               }}
             />
@@ -212,7 +176,6 @@ export default function LocalNotificationScreen() {
               color={colors.danger}
               onPress={async () => {
                 await cancelNotification(item.identifier);
-                if (item.identifier === DAILY_ALARM_ID) await markAlarmOff();
                 await refresh();
               }}
               suppressHighlighting
