@@ -1,3 +1,4 @@
+import { clearAccountTraces } from "@/lib/sessionCleanup";
 import { supabase } from "@/lib/supabase";
 import { Session, User } from "@supabase/supabase-js";
 import React, { createContext, useContext, useEffect, useState } from "react";
@@ -35,7 +36,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
     // 2. BERLANGGANAN perubahan: dipanggil setiap login, logout, atau token diperbarui
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // SIGNED_OUT: baik karena tombol Keluar maupun karena sesi tidak bisa diperbarui.
+      // Tanpa await, supaya callback Supabase tidak tertahan.
+      if (event === "SIGNED_OUT") void clearAccountTraces();
       setSession(newSession);
       setIsLoading(false);
     });
@@ -49,7 +53,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Keluar: membatalkan sesi di cloud & menghapus token dari SecureStore.
   // onAuthStateChange otomatis mengubah session menjadi null -> route guard mengunci aplikasi.
   async function signOut() {
-    await supabase.auth.signOut();
+    // scope "local": sesi di HP ini dihapus LEBIH DULU, jadi logout tetap berhasil saat offline.
+    // Perangkat lain dengan akun yang sama tidak ikut keluar.
+    await supabase.auth.signOut({ scope: "local" });
   }
 
   return (

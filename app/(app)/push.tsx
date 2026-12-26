@@ -6,6 +6,7 @@ import {
   sendPushNotification,
 } from "@/lib/notificationService";
 import { Ionicons } from "@expo/vector-icons";
+import { PUSH_TOKEN_KEY } from "@/lib/sessionCleanup";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Clipboard from "expo-clipboard";
 import * as Device from "expo-device";
@@ -16,7 +17,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const TOKEN_KEY = "taskmate:pushToken";
+const TOKEN_KEY = PUSH_TOKEN_KEY;
 
 type Status = { ok: boolean; text: string } | null;
 

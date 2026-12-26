@@ -5,6 +5,7 @@ import {
   ensureNotificationPermission,
   scheduleTaskReminder,
 } from "@/lib/notificationService";
+import { restoreTaskReminders } from "@/lib/sessionCleanup";
 import { fetchRemoteTasks } from "@/services/taskService";
 import { NewAttachment } from "@/types/attachment";
 import { formatDue } from "@/utils/dateHelpers";
@@ -79,6 +80,19 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem(storageKey, JSON.stringify(tasks)).catch(() => {});
   }, [tasks, isHydrated, storageKey]);
   // <<< [M6-TAMBAHAN] SIMPAN & MUAT TUGAS (AsyncStorage) - SELESAI
+
+  // Setelah tugas selesai dibaca, hidupkan lagi pengingat yang dibatalkan saat logout
+  useEffect(() => {
+    if (!isHydrated) return;
+    restoreTaskReminders(tasksRef.current)
+      .then((restored) => {
+        if (Object.keys(restored).length === 0) return;
+        setTasks((prev) =>
+          prev.map((t) => (restored[t.id] ? { ...t, reminderId: restored[t.id] } : t)),
+        );
+      })
+      .catch(() => {}); // gagal menjadwalkan tidak boleh membuat aplikasi error
+  }, [isHydrated]);
 
   // ASYNC FUNCTION + async/await + try...catch (Modul 3):
   // mengambil tugas dari API eksternal lalu menambahkannya ke daftar.
